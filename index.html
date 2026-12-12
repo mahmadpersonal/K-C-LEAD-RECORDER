@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiln &amp; Code — Client Leads</title>
+<meta name="description" content="Simple client lead tracker for Kiln & Code — Business Solutions & Automation Agency.">
+<link rel="icon" type="image/png" href="public/logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ PIN LOCK ============ -->
+<div id="lockScreen" class="lock-screen" hidden>
+  <div class="lock-card">
+    <img src="public/logo.png" alt="Kiln &amp; Code logo" class="lock-logo">
+    <h1>Kiln &amp; Code</h1>
+    <p class="lock-sub">Client Leads — Enter PIN to continue</p>
+    <form id="pinForm" autocomplete="off">
+      <input type="password" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4"
+             placeholder="••••" aria-label="PIN" autofocus>
+      <button type="submit" class="btn btn-primary btn-block">Unlock</button>
+    </form>
+    <p id="pinError" class="pin-error" role="alert" hidden>Incorrect PIN. Please try again.</p>
+    <p class="lock-hint">Protected by a 4-digit PIN. No account or login needed.</p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app" hidden>
+  <header class="app-header">
+    <div class="brand">
+      <img src="public/logo.png" alt="Kiln &amp; Code logo" class="brand-logo">
+      <div class="brand-text">
+        <span class="brand-name">Kiln &amp; Code</span>
+        <span class="brand-tag">Business Solutions &amp; Automation Agency</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span id="syncBadge" class="sync-badge sync-local">Local mode — database not connected yet</span>
+      <span class="page-title">Client Leads</span>
+      <button id="lockBtn" class="btn btn-ghost" type="button" title="Lock the app">🔒 Lock</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Stats -->
+    <section class="stats" aria-label="Lead statistics">
+      <div class="stat-card"><span class="stat-num" id="statTotal">0</span><span class="stat-label">Total Leads</span></div>
+      <div class="stat-card"><span class="stat-num" id="statNew">0</span><span class="stat-label">New</span></div>
+      <div class="stat-card"><span class="stat-num" id="statPitched">0</span><span class="stat-label">Pitched</span></div>
+      <div class="stat-card"><span class="stat-num" id="statFollowup">0</span><span class="stat-label">Follow-up</span></div>
+      <div class="stat-card stat-won"><span class="stat-num" id="statWon">0</span><span class="stat-label">Won</span></div>
+      <div class="stat-card stat-lost"><span class="stat-num" id="statLost">0</span><span class="stat-label">Lost</span></div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar">
+      <div class="filters">
+        <input type="search" id="searchInput" placeholder="Search name, company, email, service…" aria-label="Search leads">
+        <select id="statusFilter" aria-label="Filter by status">
+          <option value="">All Statuses</option>
+          <option>New Lead</option>
+          <option>Pitched</option>
+          <option>Follow-up</option>
+          <option>Won</option>
+          <option>Lost</option>
+        </select>
+        <select id="typeFilter" aria-label="Filter by lead type">
+          <option value="">All Lead Types</option>
+          <option>Cold</option>
+          <option>Warm</option>
+          <option>Hot</option>
+        </select>
+      </div>
+      <div class="actions">
+        <button id="addLeadBtn" class="btn btn-primary" type="button">+ Add Lead</button>
+        <button id="exportCsvBtn" class="btn btn-secondary" type="button">Export CSV</button>
+        <button id="exportJsonBtn" class="btn btn-secondary" type="button">Export JSON</button>
+        <button id="importCsvBtn" class="btn btn-secondary" type="button">Import CSV</button>
+        <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+        <button id="clearSamplesBtn" class="btn btn-ghost danger" type="button" hidden>Clear Samples</button>
+      </div>
+    </section>
+
+    <p id="sampleNote" class="sample-note" hidden>
+      Showing 3 sample leads so you can see how it works. Add your own leads, or use “Clear Samples” to remove them.
+    </p>
+
+    <!-- Table -->
+    <section class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Client Name</th>
+            <th>Company</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Service Pitched</th>
+            <th>Lead Type</th>
+            <th>Status</th>
+            <th>Date Pitched</th>
+            <th>Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="leadsBody"></tbody>
+      </table>
+      <p id="emptyState" class="empty-state" hidden>
+        No leads found. Click “+ Add Lead” to add your first client, or try a different search / filter.
+      </p>
+    </section>
+
+    <p class="footnote">When the database is connected, leads are saved straight to it. In local mode, data is stored in this browser (localStorage). Use Export CSV to back it up. See POSTGRES_SETUP.md to connect the database.</p>
+  </main>
+</div>
+
+<!-- ============ ADD / EDIT MODAL ============ -->
+<div id="leadModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle">Add Lead</h2>
+      <button id="modalClose" class="btn btn-ghost" type="button" aria-label="Close">✕</button>
+    </div>
+    <form id="leadForm" novalidate>
+      <input type="hidden" id="leadId">
+      <div class="form-grid">
+        <label>Client Name *
+          <input type="text" id="fName" required placeholder="e.g. Ayesha Rahman">
+        </label>
+        <label>Company *
+          <input type="text" id="fCompany" required placeholder="e.g. Nova Retail Group">
+        </label>
+        <label>Email
+          <input type="email" id="fEmail" placeholder="name@company.com">
+        </label>
+        <label>Phone
+          <input type="tel" id="fPhone" placeholder="+92 300 1234567">
+        </label>
+        <label>Service Pitched
+          <input type="text" id="fService" placeholder="e.g. Workflow Automation">
+        </label>
+        <label>Date Pitched
+          <input type="date" id="fDate">
+        </label>
+        <label>Lead Type
+          <select id="fType">
+            <option>Cold</option>
+            <option selected>Warm</option>
+            <option>Hot</option>
+          </select>
+        </label>
+        <label>Status *
+          <select id="fStatus" required>
+            <option value="">Select status…</option>
+            <option>New Lead</option>
+            <option>Pitched</option>
+            <option>Follow-up</option>
+            <option>Won</option>
+            <option>Lost</option>
+          </select>
+        </label>
+        <label class="full">Notes
+          <textarea id="fNotes" rows="3" placeholder="Anything useful — budget, next step, who you spoke to…"></textarea>
+        </label>
+      </div>
+      <p id="formError" class="form-error" role="alert" hidden>Please fill in Client Name, Company and Status.</p>
+      <div class="modal-actions">
+        <button type="button" id="modalCancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Lead</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ DELETE CONFIRM MODAL ============ -->
+<div id="deleteModal" class="modal" hidden>
+  <div class="modal-card modal-small" role="dialog" aria-modal="true" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">Delete this lead?</h2>
+    <p id="deleteText" class="modal-text"></p>
+    <div class="modal-actions">
+      <button type="button" id="deleteCancel" class="btn btn-secondary">Cancel</button>
+      <button type="button" id="deleteConfirm" class="btn btn-danger">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
